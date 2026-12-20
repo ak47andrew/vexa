@@ -5,6 +5,7 @@ fn type_str(t: Type) -> &'static str {
     match t {
         Type::U8 => "u8",
         Type::U64 => "u64",
+        Type::None => "None",
     }
 }
 
@@ -42,7 +43,12 @@ fn add_expr(g: &mut Graph, expr: &Expr) -> String {
 
 fn add_statement(g: &mut Graph, stmt: &Statement) -> String {
     match stmt {
-        Statement::FunctionDeclaration { name, args, body, return_type } => {
+        Statement::FunctionDeclaration {
+            name,
+            args,
+            body,
+            return_type,
+        } => {
             let params = if args.is_empty() {
                 "no params".to_string()
             } else {
@@ -51,10 +57,7 @@ fn add_statement(g: &mut Graph, stmt: &Statement) -> String {
                     .collect::<Vec<_>>()
                     .join("\n")
             };
-            let ret = match return_type {
-                Some(t) => format!("returns {}", type_str(*t)),
-                None => "returns nothing".to_string(),
-            };
+            let ret = format!("returns {}", type_str(*return_type));
             let id = g.add_node(&format!("fn {}", name), &format!("{}\n{}", params, ret));
             for s in body {
                 let child = add_statement(g, s);

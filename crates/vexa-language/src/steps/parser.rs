@@ -2,7 +2,7 @@
 pub enum Op { Plus, Minus, Divide, Multiply }
 
 #[derive(Debug, Copy, Clone)]
-pub enum Type { U8, U64 }
+pub enum Type { U8, U64, None }
 
 #[derive(Debug)]
 pub enum Expr {
@@ -14,7 +14,7 @@ pub enum Expr {
 
 #[derive(Debug)]
 pub enum Statement {
-    FunctionDeclaration {name:String, args:Vec<(Type, String)>, body: Vec<Statement>, return_type: Option<Type>},
+    FunctionDeclaration {name:String, args:Vec<(Type, String)>, body: Vec<Statement>, return_type: Type},
     LetStmt { type_: Type, name: String, value: Expr },
     ExprStmt(Expr),
     ReturnStmt(Expr)
@@ -56,11 +56,12 @@ peg::parser!{
 
         rule U8() -> Type = "u8" !IdChar() _ { Type::U8 }
         rule U64() -> Type = "u64" !IdChar() _ { Type::U64 }
+        rule NONE() -> Type = "None" !IdChar() _ { Type::None }
         rule LET() = "let" !IdChar() _
         rule FN() = "fn" !IdChar() _
-        rule Type() -> Type = U8() / U64()
+        rule Type() -> Type = U8() / U64() / NONE()
 
-        rule Keyword() = Type() / LET() / FN() / RETURN()
+        rule Keyword() = Type() / LET() / FN() / RETURN() / NONE()
 
         rule UnsignedNumber() -> Expr
             = n:$(['0'..='9']+) !IdChar() _ { Expr::Num(n.to_string()) }
@@ -85,7 +86,7 @@ peg::parser!{
 
         rule FunctionDeclaration() -> Statement
            = FN() name:Ident() LPAREN() args:FunctionDeclarationArgs() RPAREN() t:(RIGHT_ARROW() t:Type() {t})? LBRACE() body:(Statement()*) RBRACE()
-                { Statement::FunctionDeclaration {name, args, body, return_type: t} }
+                { Statement::FunctionDeclaration {name, args, body, return_type: t.unwrap_or(Type::None)} }
 
         rule FunctionDeclarationArgs() -> Vec<(Type, String)>
             = a:(TypedIdent() ++ COMMA()) COMMA()? { a } / { Vec::new() }
@@ -112,7 +113,7 @@ peg::parser!{
     }
 }
 
-pub fn print_ast(ast: Statement, ident: usize) {
+pub fn print_ast(ast: &Statement, ident: usize) {
     let ident_str = "  ".repeat(ident);
     match ast {
         Statement::FunctionDeclaration { name, args, body, return_type } => {
@@ -142,16 +143,16 @@ pub fn print_ast(ast: Statement, ident: usize) {
     }
 }
 
-pub fn print_expr(expr: Expr, ident: usize) {
+pub fn print_expr(expr: &Expr, ident: usize) {
     let ident_str = "  ".repeat(ident);
     match expr {
         Expr::Num(num) => {println!("{}Number {}", ident_str, num);}
         Expr::Ident(label) => {println!("{}Ident {}", ident_str, label);}
         Expr::Op(l, op, r) => {
             println!("{}(", ident_str);
-            print_expr(*l, ident + 1);
+            print_expr(l, ident + 1);
             println!("{}{:?}", ident_str, op);
-            print_expr(*r, ident + 1);
+            print_expr(r, ident + 1);
             println!("{})", ident_str);
         }
         Expr::Call { name, args } => {
