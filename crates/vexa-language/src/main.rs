@@ -1,11 +1,11 @@
 pub mod steps;
 pub mod visualizations;
 
+use crate::steps::parser;
+use crate::visualizations::ast_tree::ast_to_dot;
 use std::env::args;
 use std::fs::{read_to_string, write};
 use std::process::{Command, ExitCode};
-use crate::steps::parser;
-use crate::visualizations::ast_tree::ast_to_dot;
 
 fn main() -> ExitCode {
     // Step 0. Parsing args and getting source code
@@ -18,13 +18,11 @@ fn main() -> ExitCode {
 
     // Step 1. Parsing and lexing
     let asts = match parser::parser::Program(source.as_str()) {
-        Ok(asts) => {
-            asts
-        },
+        Ok(asts) => asts,
         Err(e) => {
             println!("Error: {}", e);
-            return ExitCode::FAILURE
-        },
+            return ExitCode::FAILURE;
+        }
     };
 
     write("output.dot", ast_to_dot(&asts)).unwrap();

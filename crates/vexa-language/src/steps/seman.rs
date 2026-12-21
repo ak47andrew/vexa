@@ -49,8 +49,7 @@ impl TypedAstFull {
     }
 
     pub fn add_func_sig(&mut self, args: Vec<Type>, return_type: Type) {
-        self.function_signature
-            .push(FunctionSignature::new(args, return_type));
+        self.function_signature.push(FunctionSignature::new(args, return_type));
     }
 }
 
@@ -66,10 +65,7 @@ pub fn semantic_analysis(asts: &[Statement]) -> TypedAstFull {
                 body: _,
                 return_type,
             } => {
-                typed_ast_full.add_func_sig(
-                    args.iter().map(|x| x.0).collect::<Vec<Type>>(),
-                    *return_type,
-                );
+                typed_ast_full.add_func_sig(args.iter().map(|x| x.0).collect::<Vec<Type>>(), *return_type);
             }
             _ => unreachable!(),
         }

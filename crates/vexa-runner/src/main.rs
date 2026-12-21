@@ -2,10 +2,9 @@
 mod cpu;
 mod ram;
 
+use crate::cpu::{CPU, entry_emulator};
 use std::env;
 use std::fs::read;
-use crate::cpu::{entry_emulator, CPU};
-
 
 fn main() {
     let mut args = env::args().collect::<Vec<String>>();

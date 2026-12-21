@@ -1,11 +1,10 @@
-use std::borrow::Cow;
 use num_bigint::BigUint;
+use std::borrow::Cow;
 use unsigned_varint::decode as varint;
 use vexa_shared::bytereader::ByteReader;
 
 pub struct RAM {
     memory: Vec<u8>,
-    pub size: usize,
 }
 
 impl ByteReader for RAM {
@@ -26,10 +25,7 @@ impl ByteReader for RAM {
 
 impl RAM {
     pub fn new(size: usize) -> Self {
-        Self {
-            size,
-            memory: vec![0; size],
-        }
+        Self { memory: vec![0; size] }
     }
 
     pub fn total_size(&self) -> usize {
@@ -39,10 +35,10 @@ impl RAM {
     pub fn put(&mut self, addr: usize, data: &[u8]) {
         let end = addr + data.len();
         if end <= self.memory.len() {
-            self.memory[addr..end].copy_from_slice(data);  // memcpy, extremely fast
+            self.memory[addr..end].copy_from_slice(data); // memcpy, extremely fast
         } else {
             // wrapping case, rare
-            let len = self.memory.len();
+            let len = self.total_size();
             for (i, byte) in data.iter().enumerate() {
                 self.memory[(addr + i) % len] = *byte;
             }
@@ -72,10 +68,10 @@ impl RAM {
             buf[i] = byte;
             i += 1;
             maddr += off;
-            if byte & 0x80 == 0 {break;}
+            if byte & 0x80 == 0 {
+                break;
+            }
         }
-        (varint::usize(&buf)
-            .map(|(val, _)| val)
-            .unwrap(), maddr - addr)
+        (varint::usize(&buf).map(|(val, _)| val).unwrap(), maddr - addr)
     }
 }

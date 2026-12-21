@@ -1,23 +1,41 @@
 #[derive(Debug, Copy, Clone)]
-pub enum Op { Plus, Minus, Divide, Multiply }
+pub enum Op {
+    Plus,
+    Minus,
+    Divide,
+    Multiply,
+}
 
 #[derive(Debug, Copy, Clone)]
-pub enum Type { U8, U64, None }
+pub enum Type {
+    U8,
+    U64,
+    None,
+}
 
 #[derive(Debug)]
 pub enum Expr {
     Num(String),
     Ident(String),
     Op(Box<Expr>, Op, Box<Expr>),
-    Call{name:String, args:Vec<Expr>},
+    Call { name: String, args: Vec<Expr> },
 }
 
 #[derive(Debug)]
 pub enum Statement {
-    FunctionDeclaration {name:String, args:Vec<(Type, String)>, body: Vec<Statement>, return_type: Type},
-    LetStmt { type_: Type, name: String, value: Expr },
+    FunctionDeclaration {
+        name: String,
+        args: Vec<(Type, String)>,
+        body: Vec<Statement>,
+        return_type: Type,
+    },
+    LetStmt {
+        type_: Type,
+        name: String,
+        value: Expr,
+    },
     ExprStmt(Expr),
-    ReturnStmt(Expr)
+    ReturnStmt(Expr),
 }
 
 fn fold(first: Expr, rest: Vec<(Op, Expr)>) -> Expr {
@@ -25,7 +43,7 @@ fn fold(first: Expr, rest: Vec<(Op, Expr)>) -> Expr {
         .fold(first, |l, (op, r)| Expr::Op(Box::new(l), op, Box::new(r)))
 }
 
-peg::parser!{
+peg::parser! {
     pub grammar parser() for str {
         rule _() = quiet!{ (" " / "\t" / "\r" / "\n" / Comment())* }
         rule Comment() = "//" (!"\n" [_])*
@@ -98,7 +116,7 @@ peg::parser!{
         rule ExprStmt() -> Statement
             = e:Expr() SEMI()
                 { Statement::ExprStmt(e) }
-        
+
         rule ReturnStmt() -> Statement
             = RETURN() e:Expr() SEMI()
                 { Statement::ReturnStmt(e) }
@@ -116,8 +134,17 @@ peg::parser!{
 pub fn print_ast(ast: &Statement, ident: usize) {
     let ident_str = "  ".repeat(ident);
     match ast {
-        Statement::FunctionDeclaration { name, args, body, return_type } => {
-            let args_str = args.iter().map(|(s, a)| format!("{:?} {}", s, a)).collect::<Vec<_>>().join(", ");
+        Statement::FunctionDeclaration {
+            name,
+            args,
+            body,
+            return_type,
+        } => {
+            let args_str = args
+                .iter()
+                .map(|(s, a)| format!("{:?} {}", s, a))
+                .collect::<Vec<_>>()
+                .join(", ");
             if !body.is_empty() {
                 println!("{}Function {}({}) -> {:?} (", ident_str, name, args_str, return_type);
                 for stmt in body {
@@ -125,7 +152,10 @@ pub fn print_ast(ast: &Statement, ident: usize) {
                 }
                 println!("{})\n", ident_str);
             } else {
-                println!("{}Function {}({}) -> {:?} (  )  // Empty function\n", ident_str, name, args_str, return_type);
+                println!(
+                    "{}Function {}({}) -> {:?} (  )  // Empty function\n",
+                    ident_str, name, args_str, return_type
+                );
             }
         }
         Statement::LetStmt { type_, name, value } => {
@@ -139,15 +169,19 @@ pub fn print_ast(ast: &Statement, ident: usize) {
         Statement::ReturnStmt(expr) => {
             println!("{}Return => ", ident_str);
             print_expr(expr, ident);
-        },
+        }
     }
 }
 
 pub fn print_expr(expr: &Expr, ident: usize) {
     let ident_str = "  ".repeat(ident);
     match expr {
-        Expr::Num(num) => {println!("{}Number {}", ident_str, num);}
-        Expr::Ident(label) => {println!("{}Ident {}", ident_str, label);}
+        Expr::Num(num) => {
+            println!("{}Number {}", ident_str, num);
+        }
+        Expr::Ident(label) => {
+            println!("{}Ident {}", ident_str, label);
+        }
         Expr::Op(l, op, r) => {
             println!("{}(", ident_str);
             print_expr(l, ident + 1);
@@ -157,7 +191,7 @@ pub fn print_expr(expr: &Expr, ident: usize) {
         }
         Expr::Call { name, args } => {
             if !args.is_empty() {
-                println!("{}Call {} (", ident_str, name, );
+                println!("{}Call {} (", ident_str, name,);
                 for arg in args {
                     print_expr(arg, ident + 1);
                 }

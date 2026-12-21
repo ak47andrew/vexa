@@ -26,11 +26,20 @@ impl Graph {
     }
 
     pub fn with_style(style: Style) -> Self {
-        Self { nodes: Vec::new(), current_id: 0, connection: Vec::new(), style }
+        Self {
+            nodes: Vec::new(),
+            current_id: 0,
+            connection: Vec::new(),
+            style,
+        }
     }
 
     pub fn add_node(&mut self, name: &str, code: &str) -> String {
-        let node = Node { name: name.to_string(), code: code.to_string(), id: Graph::node_id(self.current_id) };
+        let node = Node {
+            name: name.to_string(),
+            code: code.to_string(),
+            id: Graph::node_id(self.current_id),
+        };
         self.nodes.push(node);
         self.current_id += 1;
         self.nodes.last().unwrap().id.clone()
@@ -111,16 +120,16 @@ impl Graph {
         loop {
             result.push((b'A' + (n % 26) as u8) as char);
             n /= 26;
-            if n == 0 { break; }
+            if n == 0 {
+                break;
+            }
             n -= 1; // offset because there's no "zero" digit
         }
         result.chars().rev().collect()
     }
 
     pub fn id_to_node(s: &str) -> usize {
-        s.chars().fold(0, |acc, c| {
-            acc * 26 + (c as usize - 'A' as usize + 1)
-        }) - 1
+        s.chars().fold(0, |acc, c| acc * 26 + (c as usize - 'A' as usize + 1)) - 1
     }
 }
 
